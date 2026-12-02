@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="The fast loop: format check, lint and type check"
+set -euo pipefail
+ruff format --check
+ruff check
+# Scripts import modules beside them, so ty needs each script folder on its path.
+ty check --extra-search-path music

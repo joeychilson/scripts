@@ -1,0 +1,44 @@
+name: Bug report
+description: A script that failed or did the wrong thing
+labels: [bug]
+body:
+  - type: input
+    id: script
+    attributes:
+      label: Script
+      placeholder: music/spread_artists.py
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Paste the terminal output as it was. Leave out anything from `~/.config/spotify-scripts/auth.json`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, with what you typed at each prompt.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Your OS, and the output of `uv --version`.
+      placeholder: macOS 26.2, uv 0.13.13
+    validations:
+      required: true

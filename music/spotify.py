@@ -1,4 +1,4 @@
-"""Spotify Web API for the scripts in this folder: login, token refresh, requests.
+"""Spotify Web API for the scripts in this folder: login, requests, playlists.
 
 Login uses Authorization Code with PKCE (no client secret). The client ID and
 tokens live in ~/.config/spotify-scripts/auth.json, readable only by you.
@@ -178,6 +178,51 @@ class Spotify:
         while page:
             yield from page["items"]
             page = page["next"] and self.get(page["next"])
+
+    def playlist_items(self, pid, fields, label, n):
+        """Each entry's track or episode ({} for one Spotify no longer has), in
+        order, showing "label… k/n" as it goes."""
+        entries = self.pages(
+            f"/playlists/{pid}/items",
+            limit=50,
+            additional_types="track,episode",
+            fields=f"next,items(item({fields}))",
+        )
+        for k, e in enumerate(entries, 1):
+            if k % 50 == 0:
+                status(f"{label}… {k}/{n}")
+            yield e.get("item") or {}
+
+
+def pick_playlist(sp):
+    """Ask which of your editable playlists to use; None if you quit."""
+    me = sp.get("/me")["id"]
+    lists = [
+        p
+        for p in sp.pages("/me/playlists", limit=50)
+        if p and (p["owner"]["id"] == me or p.get("collaborative"))
+    ]
+    if not lists:
+        print("You have no playlists you can edit.")
+        return None
+    w = len(str(len(lists)))
+    for k, p in enumerate(lists, 1):
+        print(f"{k:>{w}}  {p['name']}  \033[2m{songs(total(p))}\033[0m")
+    while True:
+        pick = input("\nPlaylist number: ").strip()
+        if not pick:
+            return None
+        if pick.isdigit() and 1 <= int(pick) <= len(lists):
+            return lists[int(pick) - 1]
+        print(f"Type a number from 1 to {len(lists)}, or press Enter to quit.")
+
+
+def total(p):
+    return (p.get("items") or {}).get("total", 0)
+
+
+def songs(n):
+    return f"{n} song" + ("" if n == 1 else "s")
 
 
 def ask_client_id():

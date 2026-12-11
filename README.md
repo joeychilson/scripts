@@ -7,6 +7,7 @@ Small scripts for one-off tasks, each a single file run with [uv](https://docs.a
 
 | Script | What it does |
 | --- | --- |
+| [`music/remove_duplicates.py`](music/remove_duplicates.py) | Removes duplicate songs from one of your Spotify playlists, including the same recording on another release |
 | [`music/spread_artists.py`](music/spread_artists.py) | Reorders one of your Spotify playlists so each artist's songs are spread far apart, even on repeat |
 
 ## Running
@@ -27,7 +28,10 @@ The scripts in `music/` log in to Spotify through `music/spotify.py`. The first 
 
 Spotify only allows this for accounts with Premium. The Client ID and login are kept in `~/.config/spotify-scripts/auth.json`, readable only by you.
 
-`spread_artists.py` shows how far apart it can get each artist and asks before changing anything. It only moves songs, never removes them, so a run you stop halfway is safe to run again.
+Each script asks before changing anything:
+
+- `remove_duplicates.py` lists every later copy it would remove and keeps the first. Spotify can only remove every copy of a song at once, so when the same song is in twice, the first goes back in its place, dated today.
+- `spread_artists.py` shows how far apart it can get each artist. It only moves songs, never removes them, so a run you stop halfway is safe to run again.
 
 ## Development
 

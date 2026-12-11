@@ -19,7 +19,7 @@ import time
 from bisect import bisect_left, insort
 from collections import Counter
 
-from spotify import Spotify, SpotifyError, status
+from spotify import Spotify, SpotifyError, pick_playlist, status, total
 
 SCOPES = {
     "playlist-read-private",
@@ -27,31 +27,13 @@ SCOPES = {
     "playlist-modify-private",
     "playlist-modify-public",
 }
-ITEM_FIELDS = "next,items(item(uri,type,artists(name),show(name)))"
 
 
 def main():
     sp = Spotify(SCOPES)
-    me = sp.get("/me")["id"]
-    lists = [
-        p
-        for p in sp.pages("/me/playlists", limit=50)
-        if p and (p["owner"]["id"] == me or p.get("collaborative"))
-    ]
-    if not lists:
-        print("You have no playlists you can edit.")
+    p = pick_playlist(sp)
+    if not p:
         return
-    w = len(str(len(lists)))
-    for k, p in enumerate(lists, 1):
-        print(f"{k:>{w}}  {p['name']}  \033[2m{songs(total(p))}\033[0m")
-    while True:
-        pick = input("\nPlaylist number: ").strip()
-        if not pick:
-            return
-        if pick.isdigit() and 1 <= int(pick) <= len(lists):
-            break
-        print(f"Type a number from 1 to {len(lists)}, or press Enter to quit.")
-    p = lists[int(pick) - 1]
     name, pid = p["name"], p["id"]
 
     entries = fetch(sp, pid, f"Loading {name}", total(p))
@@ -96,20 +78,12 @@ def main():
 def fetch(sp, pid, label, n):
     """[(uri or None, artist names)] for every playlist entry, in order."""
     out = []
-    for e in sp.pages(
-        f"/playlists/{pid}/items",
-        limit=50,
-        additional_types="track,episode",
-        fields=ITEM_FIELDS,
-    ):
-        it = e.get("item") or {}
+    for it in sp.playlist_items(pid, "uri,type,artists(name),show(name)", label, n):
         if it.get("type") == "episode":
             names = [(it.get("show") or {}).get("name")]
         else:
             names = [a.get("name") for a in it.get("artists") or []]
         out.append((it.get("uri"), tuple(sorted({x.casefold() for x in names if x}))))
-        if len(out) % 50 == 0:
-            status(f"{label}… {len(out)}/{n}")
     return out
 
 
@@ -231,14 +205,6 @@ def closest(H):
 def apart(g, count):
     s = "back to back" if g == 1 else f"{g} songs apart"
     return f"{s} ({count}×)" if count else s
-
-
-def total(p):
-    return (p.get("items") or p.get("tracks") or {}).get("total", 0)
-
-
-def songs(n):
-    return f"{n} song" + ("" if n == 1 else "s")
 
 
 def duration(s):

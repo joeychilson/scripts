@@ -8,10 +8,14 @@ on its own, so a new script folder goes into `ty check --extra-search-path` in `
 ## Landmines
 
 - A `music/` script acts on the real Spotify account logged in at `~/.config/spotify-scripts/auth.json`. Never take
-  one past a prompt that changes anything unless asked. `plan`, `match` and `moves` in `spread_artists.py` are pure,
-  so check changes to them offline on synthetic playlists.
-- Playlist edits only move songs with range reorders, never remove and re-add them, so a stopped run loses nothing.
-  After applying, the script re-reads the playlist and re-plans until it matches.
+  one past a prompt that changes anything unless asked. The planning functions (`plan`, `match`, `moves`,
+  `duplicates`, `steps`) are pure, so check changes to them offline on synthetic playlists.
+- Every write round ends by re-reading the playlist and re-planning until it matches.
+- `spread_artists.py` only moves songs with range reorders, never removes and re-adds them, so a stopped run loses
+  nothing.
+- Spotify's remove takes every copy of a song, so `remove_duplicates.py` puts the kept copy back in the same round
+  and holds Ctrl-C while writing. It only ever removes songs it listed (`steps` refuses anything else, so a song
+  someone adds meanwhile is safe) and names any song it couldn't put back.
 
 ## Verification
 
